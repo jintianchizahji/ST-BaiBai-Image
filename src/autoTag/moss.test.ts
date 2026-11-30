@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mossPromptValues } from '@/backends/comfyui';
-import { describeEntryForNl, isNonEnglishNl, parseConvertedNl } from '@/autoTag/charAnchors';
-import { DEFAULT_MOSS_SPEC } from '@/autoTag/mossSpec';
+import { describeEntryForNl, isLegacyNl, isNonEnglishNl, parseConvertedNl } from '@/autoTag/charAnchors';
+import { DEFAULT_MOSS_SPEC, MOSS_THINKING_NOTE } from '@/autoTag/mossSpec';
 import { backendPromptSpec } from '@/autoTag/prompt';
 import { settings, type AutoTagSettings } from '@/state/settings';
 
@@ -54,5 +54,24 @@ describe('MOSS 纯自然语言', () => {
     expect(isNonEnglishNl('小雪', '一个黑色长发、蓝眼睛的少女')).toBe(true);
     expect(isNonEnglishNl('小雪', '小雪, a girl with long black hair and blue eyes.')).toBe(false);
     expect(isNonEnglishNl('Alice', 'A girl with long blonde hair.')).toBe(false);
+  });
+
+  it('bcy.19 isLegacyNl:库句必须 She/He 开头的完整句,旧的半句/带名字的要重写', () => {
+    expect(isLegacyNl('She is a petite young woman with long black hair and amber eyes.')).toBe(false);
+    expect(isLegacyNl('He has short messy brown hair and gray eyes.')).toBe(false);
+    expect(isLegacyNl('A girl with long black hair and blue eyes.')).toBe(true);
+    expect(isLegacyNl('小雪, a girl with long black hair.')).toBe(true);
+    expect(isLegacyNl('Kasumi from Blue Archive, a girl with long black hair.')).toBe(true);
+    expect(isLegacyNl('Shelly is a girl.')).toBe(true);
+    expect(isLegacyNl('')).toBe(false);
+  });
+
+  it('bcy.19 MOSS 规范:库句整句照抄、第一句带取景、nl 不写角色名', () => {
+    expect(DEFAULT_MOSS_SPEC).toContain('原样整句照抄');
+    expect(DEFAULT_MOSS_SPEC).toContain('framed from the waist up');
+    expect(DEFAULT_MOSS_SPEC).toContain('nl 里不写任何角色名');
+    expect(DEFAULT_MOSS_SPEC).not.toContain('Kasumi from Blue Archive');
+    expect(DEFAULT_MOSS_SPEC).not.toContain('改写成 She has');
+    expect(MOSS_THINKING_NOTE).toContain('取景');
   });
 });

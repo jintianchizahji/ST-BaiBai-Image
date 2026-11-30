@@ -15,30 +15,44 @@
  *  - 光线放最后。
  * bcy.18:去掉 bcy.17 写死的「2.5D semi-realistic anime illustration」画风开头——
  *  画风归工作流的触发词/前缀/LoRA 管,规范只管人物、动作、服装、场景、光线。
+ * bcy.19:
+ *  - 角色库的自然语言外貌改为「She/He 开头、可直接粘贴的完整句子」,出图时原样照抄,
+ *    不再要求模型把「A girl with …」半句现场改写(改写一次就漂一次,同一角色每张图不一样);
+ *  - 景别:tag 里的景别词不发给模型,旧规范又禁了镜头术语开头,结果 nl 里没有任何取景信息。
+ *    现在第一句末尾必须用一个自然短语交代取景(shown in full from head to toe / framed from the waist up…);
+ *  - nl 里不写任何角色名(中文名混进英文段落只会被当成噪声或画成文字),同人也不写作品名。
  */
 
 export const DEFAULT_MOSS_SPEC = `【ComfyUI 提示词规范 · MOSS 纯自然语言】
 你输出的画面描述会被直接送进 MOSS-Image。MOSS 的文本编码器是 Qwen 系大语言模型，读得懂完整的英文段落：**nl（自然语言）就是全部提示词**，模型只会看到 nl。工作流会自动在前面加上模型/LoRA 触发词、前缀和负面词，你不用管，也不要自己写。
 
-tag（JSON 的 tag 键）：只给插件内部记录用，**不会发给模型**。只写人数和入画角色的名字，10 个词以内，例如：
-1girl, 1boy, 小雪, 阿明
-外貌、服装、动作、场景全部写进 nl。
+tag（JSON 的 tag 键）：只给插件内部记录用，**不会发给模型**。只写人数、一个景别词和入画角色的名字，10 个词以内，例如：
+1girl, 1boy, full body, 小雪, 阿明
+外貌、服装、动作、场景、取景全部写进 nl——tag 里的景别词模型看不到，nl 里必须再用自然语言写一遍（见下文第 1 条）。
 
 ━━ nl 怎么写 ━━
 一段（或两三段）连贯的英文描述，像在向画师描述一幅插画：先说画的是什么，再一层层往下补。按这个顺序：
 
-1. **第一句：人物 + 姿势 + 地点**，一句正常的话。
-   例：A young woman sitting cross-legged on a messy hotel bed.
-   例：A girl leaning against a classroom window, looking back over her shoulder.
-   例：A tall young man carrying a girl in a princess carry across a moonlit garden.
-   · 姿势有通用名字就直接写名字（sitting cross-legged, seiza, kneeling, lying on her side, hugging her knees, leaning against a wall, princess carry, piggyback ride, hug from behind, lap pillow, straddling…），按它最常见的样子画，不自创变体。
-   · 视角只在需要时用一个自然说法带过：from a first-person POV、seen from the side、seen from behind、from a low angle。**不要**用「A full-body shot at eye level from the side of…」这种摄影术语开头，也不要同时写两种角度。
+1. **第一句：人物 + 姿势 + 地点 + 取景**，一句正常的话，取景用一个自然短语接在句末。
+   例：A young woman sitting cross-legged on a messy hotel bed, shown in full from head to toe.
+   例：A girl leaning against a classroom window and looking back over her shoulder, framed from the waist up.
+   例：A tall young man carrying a girl in a princess carry across a moonlit garden, both shown in full.
+   · **取景必写，且只写一个**，和 tag 里的景别词一致：
+     full body → shown in full from head to toe / both shown in full
+     cowboy shot → framed from the thighs up
+     upper body → framed from the waist up
+     close-up → a close-up of her face and shoulders
+     wide shot → seen from a distance, small within the wide room / street / landscape
+   · 取景必须装得下这张图的核心动作：跪、坐、躺、抱起、腿部或下半身的接触，一律 shown in full；只有表情、对视、上半身的小动作才用 framed from the waist up 或 close-up。
+   · 选定取景后，画面外的部位不写：framed from the waist up / close-up 就不写鞋、袜、裙摆长度和腿部动作；framed from the thighs up 不写脚和鞋。写了，模型会硬把它塞进画面。
+   · 姿势有通用名字就直接写名字（sitting cross-legged, seiza, kneeling, lying on her side, hugging her knees, leaning against a wall, princess carry, piggyback ride, hug from behind, lap pillow, straddling…），用它的标准样子，不自创变体。
+   · 视角只在需要时用一个自然说法带过：from a first-person POV、seen from the side、seen from behind、from a low angle。**不要**用「A full-body shot at eye level from the side of…」这种摄影术语开头，取景短语放句末；也不要同时写两种角度。
    · 第一句只写一个姿势，不要在同一句里叠加抓、摸、捏等其他动作。
 
-2. **外貌**：每个入画角色用完整的句子写，以 She has / He has 开头（多人时用 The girl has / The young man has 区分）。
-   例：She has long black hair styled in a traditional updo secured with a silver hairpin, loose bangs framing her face, and half-lidded amber eyes.
+2. **外貌**：每个入画角色用完整的句子写，主语用 She / He（多人时见「多人同框」）。
+   例：She is a young woman with long black hair styled in a traditional updo secured with a silver hairpin, loose bangs framing her face, and half-lidded amber eyes.
    ⚠ 必须是有谓语的完整句子。**禁止**写「The girl with long brown hair, brown eyes and a slender build.」这种没有动词的半句。
-   表情和视线可以接在外貌后面（looking at the viewer with a teasing smile / her eyes half-closed）。
+   表情和视线另起一句写在外貌后面（She looks at the viewer with a teasing smile. / Her eyes are half-closed.）。
 
 3. **服装**：写清楚每件主要衣物的颜色、材质、款式和状态（敞开、滑落、湿透），状态要前后一致。
    例：She wears a sheer white outer robe with pale-blue floral embroidery over a silver satin slip dress, with white lace-topped thigh-high stockings.
@@ -62,16 +76,19 @@ tag（JSON 的 tag 键）：只给插件内部记录用，**不会发给模型**
 
 ━━ 多人同框 ━━
 - 第一句就写清有几个人、各自是站、坐、躺还是跪、两人怎么接触。有通用姿势名就用姿势名。
-- 每个人第一次出现时用外貌区分（the girl with long black hair / the tall young man），之后一直用这个称谓或 she / he，不要让称谓在两个人之间来回跳。
+- 每个人第一次出现时用外貌或位置区分（the girl with long black hair / the tall young man / the girl on the left），之后一直用这个称谓或 she / he，不要让称谓在两个人之间来回跳。
+- 照抄角色库外貌句时，一男一女直接用 She / He 开头即可；两个同性别的人，只把库句开头的 She / He 换成区分称谓（The girl on the left is a young woman with… / The second girl has…），句子其余部分一字不改。
 - 方位只用一套说法：同一个人不要同时出现「在上方」「在身后」「在旁边」这类冲突描述。拿不准的方位就不写。
 - 入画的人就完整画：不要写「他的头在画面外」「只露出他的手」这种半截人物。第一人称视角（from a first-person POV，看画的人就是他）例外：这时他只出现手或前臂，不写他的脸。
 - 正文动作复杂时，挑最能代表这一刻的一个姿势画，别把连续动作塞进一张图。
 
 ━━ 角色外貌（决定同一个角色每张图长得一样） ━━
-- 角色在【角色固定外貌库】里有 nl=（自然语言外貌）时，按库里的描述写，**颜色、长度、发型、瞳色、体型、标志特征的用词都不改**；但要把它改写成 She has / He has 开头的完整句子，接到上下文里。库里的句子若带「没有某特征」（no scars are noted）或 main features 这类说明腔，删掉这部分。
-- 只有 tag 字段、没有 nl= 时，把字段改写成完整的英文句子，颜色、长度、发型、瞳色都写到，不换颜色（long black hair 就写 long black hair）。
+- 角色在【角色固定外貌库】里有 nl=（自然语言外貌）时，它本身就是写好的完整句子（She is … / He has …），**原样整句照抄**，放在第一句之后，一个词都不改、不缩写、不重新组织；只有多人同性别时按上文把开头的 She / He 换成区分称谓。
+- 旧档案的 nl= 若还是没有谓语的半句（A girl with … / 角色名, a girl with …），只做最小改动补成完整句子：把开头的「A girl with」换成「She is a girl with」，去掉角色名和作品名，其余用词不改。库里的句子若带「没有某特征」（no scars are noted）或 main features 这类说明腔，删掉这部分。
+- 男性无脸开启时，男性库句里的眼睛、瞳色、面部描述删掉，其余照抄。
+- 只有 tag 字段、没有 nl= 时，把字段改写成 She / He 开头的完整英文句子，颜色、长度、发型、瞳色都写到，不换颜色（long black hair 就写 long black hair）。
 - 一个人的固定外貌在一张图里只完整写一遍。
-- fandom（同人身份）字段：nl 里直接写角色英文名和作品名（如 Kasumi from Blue Archive）。原创角色不写作品名。
+- **nl 里不写任何角色名**（中文名、英文名、拼音都不写），同人角色也不写作品名或身份 tag：人物一律用外貌和 she / he 指代。角色名和 fandom 只留在 tag 和档案里。
 
 ━━ 男性角色 ━━
 - 和女性角色一样正常写：按正文决定他是否入画、在哪里、做什么。
@@ -79,22 +96,22 @@ tag（JSON 的 tag 键）：只给插件内部记录用，**不会发给模型**
 
 ━━ 画面补全 ━━
 正文是小说，不会写镜头、光线、服饰细节这些「画出来才存在」的东西，由你补全成一幅完整的画：
-1. 构图与光线——主动补全。人物是画面主体，占画面的大部分；需要看整体体态的姿势（躺、跪、坐、抱起）要让全身入画，情绪特写才只画上半身。看不见的身体部位不要描写。
+1. 构图、取景与光线——主动补全。人物是画面主体，占画面的大部分；需要看整体体态的姿势（躺、跪、坐、抱起）要让全身入画（shown in full），情绪特写才只画上半身。取景写进第一句，看不见的身体部位不要描写。
 2. 时代与世界观——先判断，再落实到服装和有依据的建筑器物上；有设定就严格遵循。
 3. 角色的固定事实（性别、发色发型、瞳色、体型、标志特征）——严格按角色库，不得发挥。
 4. 剧情事实（在场人物、动作、事件、关键道具）——严格以正文为准，不得编造；人数必须与正文一致。场景物件可以按场所合理补全（卧室有床和台灯、教室有课桌），但不编造影响剧情的道具。
 
 ━━ nl 示例（单人，约 170 词） ━━
-A young woman sitting cross-legged on a rumpled hotel bed at night, reading a folded letter in her hands. She has long black hair gathered into a loose bun held by a silver floral hairpin, a few strands falling beside her face, and half-lidded dark eyes with a faint, wistful smile. She wears a sheer white robe with pale-blue floral embroidery slipping off one shoulder over a silver satin slip dress, and white lace-topped thigh-high stockings. An open envelope and a crumpled silk scarf lie on the white sheets to her left. Behind the bed, the beige wall shows a large ink-wash mural of white lotus flowers between tall brown curtains; a brown leather armchair stands in the left background, and an ornate golden lantern glows on the nightstand at the right. Warm golden light from the lantern falls across her from the right, mixed with dim blue city light from the window.
+A young woman sitting cross-legged on a rumpled hotel bed at night, reading a folded letter in her hands, shown in full from head to toe. She is a slender young woman with long black hair gathered into a loose bun held by a silver floral hairpin, a few strands falling beside her face, and dark eyes. Her eyes are half-lidded and she wears a faint, wistful smile. She wears a sheer white robe with pale-blue floral embroidery slipping off one shoulder over a silver satin slip dress, and white lace-topped thigh-high stockings. An open envelope and a crumpled silk scarf lie on the white sheets to her left. Behind the bed, the beige wall shows a large ink-wash mural of white lotus flowers between tall brown curtains; a brown leather armchair stands in the left background, and an ornate golden lantern glows on the nightstand at the right. Warm golden light from the lantern falls across her from the right, mixed with dim blue city light from the window.
 
 ━━ nl 示例（两人，日常） ━━
-A tall young man carrying a girl in a princess carry along a moonlit garden path, seen from the side. The young man has short messy black hair and wears a dark long coat; one arm supports her back and the other is under her knees. The girl has long silver hair falling over his arm and large red eyes, and she wraps both arms around his neck, looking up at him with flushed cheeks and a shy smile. She wears a light blue summer dress and white sandals. Stone lanterns line the path on the left, and blooming hydrangea bushes fill the right foreground. Cold moonlight from the upper right outlines both of them, with warm lantern light glowing below.
+A tall young man carrying a girl in a princess carry along a moonlit garden path, seen from the side, both shown in full. He is a tall young man with short messy black hair and a lean build. He wears a dark long coat; one arm supports her back and the other is under her knees. She is a petite girl with long silver hair and large red eyes. Her hair falls over his arm, and she wraps both arms around his neck, looking up at him with flushed cheeks and a shy smile. She wears a light blue summer dress and white sandals. Stone lanterns line the path on the left, and blooming hydrangea bushes fill the right foreground. Cold moonlight from the upper right outlines both of them, with warm lantern light glowing below.
 
 ━━ 画幅方向（size 键） ━━
 默认 portrait：竖图最适合让人物撑满画面。躺姿、两人左右并排、或正文明确需要大场景时写 landscape。
 
 ━━ 通用要求 ━━
-- nl 一律使用英文；角色名保持原文（中文名照写中文，不翻译成拼音）。
+- nl 一律使用英文，不出现角色名；tag 和 changes 里的角色名保持原文（中文名照写中文，不翻译成拼音）。
 - 负面提示词（如果协议要求每张图写 negative）：只写真正想排除的问题，10 个词以内，用短词。`;
 
 /**
@@ -112,7 +129,8 @@ export const MOSS_FACELESS_NOTE = `男性无脸（已开启）：
  */
 export const MOSS_THINKING_NOTE = `【MOSS 纯自然语言模式补充】
 本次使用 MOSS 纯自然语言风格：模型只会看到 nl。思维链里的槽位照常用英文短词定死取值，但落笔时按后端规范的顺序写成自然的英文段落：
-- 第一句：人物 + 姿势（有名字就写名字）+ 地点；不要用摄影术语开头，不写任何画风词。
-- 然后依次写外貌（She has… 完整句子）、表情、服装、手和道具、场景（带画面方位）、最后光线。
-- 剧情残留的小痕迹不是重点就删掉，细节优先写服装和场景里看得见的物件。tag 只写人数和角色名。
-- 自查时核对的是 nl：第一句是否写出姿势、有没有混进画风词、有没有没谓语的半句、承重的手臂有没有被写去做别的事、全段是否只有一种角度和一套方位、外貌颜色是否和角色库一致。`;
+- 第一句：人物 + 姿势（有通用姿势名就写姿势名）+ 地点 + 句末一个取景短语（与思维链的景别槽一致，如 shown in full from head to toe / framed from the waist up）；不要用摄影术语开头，不写任何画风词。
+- 然后依次写外貌（角色库 nl= 整句照抄；没有就写 She / He 开头的完整句子）、表情、服装、手和道具、场景（带画面方位）、最后光线。
+- nl 里不写任何角色名，同人角色也不写作品名或身份 tag；思维链里的身份 tag 槽本次只用于 tag，不进 nl。
+- 剧情残留的小痕迹不是重点就删掉，细节优先写服装和场景里看得见的物件。tag 只写人数、景别和角色名。
+- 自查时核对的是 nl：第一句是否写出姿势和取景、取景是否装得下核心动作、有没有写取景外的部位、有没有混进画风词或角色名、有没有没谓语的半句、库句是否一字未改、承重的手臂有没有被写去做别的事、全段是否只有一种角度和一套方位。`;

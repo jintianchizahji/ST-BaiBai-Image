@@ -51,7 +51,7 @@ export interface AutoTagProfile {
   lockedSize: Orientation | null;
   /**
    * 【bcy】纯自然语言(MOSS 风格):ComfyUI 当前工作流的提示词风格选了 moss。
-   * 为 true 时 nl 必定为 true;AI 主写 nl,tag 只剩人数/景别/角色名的短记录。
+   * 为 true 时 nl 必定为 true;AI 主写 nl(第一句带取景短语,不写角色名),tag 只剩人数/景别/角色名的短记录。
    */
   nlOnly?: boolean;
 }
@@ -255,8 +255,8 @@ export async function buildAutoTagMessages(
   if (nlOnly) {
     sampleImage.tag = '1girl, upper body, 小雪';
     sampleImage.nl = library
-      ? 'A girl sitting at a classroom desk by the window, resting her chin on her hand. She has long silver hair and red eyes... (subject + pose + place first, no style words, then appearance as full She has… sentences using the library wording, outfit, hands and props, scene with frame positions, light last)'
-      : 'A girl sitting at a classroom desk by the window, resting her chin on her hand. She has short black hair and blue eyes... (subject + pose + place first, no style words, then appearance as full She has… sentences, outfit, hands and props, scene with frame positions, light last)';
+      ? 'A girl sitting at a classroom desk by the window, resting her chin on her hand, framed from the waist up. She is a petite girl with long silver hair and red eyes... (subject + pose + place + one framing phrase matching the tag first, no style words, no character names, then the library nl= sentence pasted verbatim, outfit, hands and props, scene with frame positions, light last)'
+      : 'A girl sitting at a classroom desk by the window, resting her chin on her hand, framed from the waist up. She is a girl with short black hair and blue eyes... (subject + pose + place + one framing phrase matching the tag first, no style words, no character names, then appearance as full She/He sentences, outfit, hands and props, scene with frame positions, light last)';
   }
   if (negativeOn) sampleImage.negative = 'extra people, duplicate character';
   sampleImage.size = profile.lockedSize ?? 'portrait';
@@ -269,7 +269,7 @@ export async function buildAutoTagMessages(
       ? `4. Every image must include Base tag, English Base nl, and characters. Write every nl in English even when the story text is in another language, but keep every character name exactly as in the story: Chinese names stay Chinese (小雪, never Xiaoxue or Snow) in characters[].name, changes[].name, and inside any tag/nl text. Base contains only global counts, scene, composition, lighting, and shared relations — this applies to the Base nl as much as to the Base tag. Give each individual character visible inside the selected frame one Character Prompt ordered left-to-right then top-to-bottom; name/tag/nl are all required. ${naiCharacterRuleTail}`
       : `4. Every image must include Base tag and characters. This output is tag-only: write no nl key anywhere, neither in Base nor in characters[]. Keep every character name exactly as in the story: Chinese names stay Chinese (小雪, never Xiaoxue or Snow) in characters[].name, changes[].name, and inside any tag text. Base contains only global counts, scene, composition, lighting, and shared relations. Give each individual character visible inside the selected frame one Character Prompt ordered left-to-right then top-to-bottom; name and tag are both required. ${naiCharacterRuleTail}`
     : nlOnly
-    ? '4. 本次是纯自然语言模式：nl 是唯一发给生图模型的提示词，必须是一段完整、详细的英文画面描述（篇幅与写法见后端规范）；tag 只写人数、景别和入画角色名的短记录（10 个词以内），不发给模型。二者都只含正面内容，不得包含质量词、负面词、JSON 以外的说明或 <bbi_image>/<tag>/<nl>/<size> 标签。'
+    ? '4. 本次是纯自然语言模式：nl 是唯一发给生图模型的提示词，必须是一段完整、详细的英文画面描述（篇幅与写法见后端规范），第一句末尾用自然短语写出与 tag 景别一致的取景，全段不写任何角色名；tag 只写人数、一个景别词和入画角色名的短记录（10 个词以内），不发给模型。二者都只含正面内容，不得包含质量词、负面词、JSON 以外的说明或 <bbi_image>/<tag>/<nl>/<size> 标签。'
     : nlOn
     ? '4. tag 与 nl 是同一画面的两种写法：tag 是 danbooru 短 tag，nl 是连贯的自然语言；二者都只含正面内容，不得包含质量词、负面词、JSON 以外的说明或 <bbi_image>/<tag>/<nl>/<size> 标签。'
     : '4. tag 只能是该画面的正面内容提示词；不得包含质量词、负面词、JSON 以外的说明或 <bbi_image> 标签。';
@@ -299,15 +299,15 @@ export async function buildAutoTagMessages(
   const libraryReferenceRule = naiCharPromptsOn
     ? `- If a visible character exists in the fixed appearance library or is created in this changes array, copy the fixed fields into that character own characters[].tag; keep appearance wording verbatim but convert 1girl/1boy to girl/boy. The fandom identity tag (fields.fandom) goes first, verbatim. Do not put them in Base or assign them to another character.${nlOn ? ' Library natural-language notes may inform that character nl.' : ''} Use the library entry name verbatim for characters[].name and for any name inside ${nlOn ? 'tag/nl' : 'tag'} — never transliterate, translate, or vary it.`
     : nlOnly
-    ? '- 画面中的角色只要已在【角色固定外貌库】，或在本次 changes 中建了档，nl 里介绍他外貌的句子就必须按档案写：档案有 nl=（自然语言外貌）时，发色、长度、发型、瞳色、体型、标志特征的用词一个不改，但要改写成 She has / He has 开头、有谓语的完整句子接进上下文（禁止「The girl with long hair, brown eyes and a slender build.」这种半句）；只有字段没有 nl= 时，把每个字段改写进完整的英文外貌句子，颜色、长度、发型、瞳色一个都不能漏或改。fandom 字段只作档案记录，nl 里直接写角色英文名和作品名即可。\n   - 同一角色的外貌在一张图里只完整介绍一遍：之后用简短的区分性称谓（the girl with silver hair、the tall man）承接，禁止重复整段外貌。'
+    ? '- 画面中的角色只要已在【角色固定外貌库】，或在本次 changes 中建了档，nl 里介绍他外貌的句子就必须按档案写：档案有 nl=（自然语言外貌）时，它本身就是 She / He 开头的完整句子，整句原样照抄、一个词不改（多人同性别时只把开头的 She / He 换成区分称谓）；旧档案的 nl= 若是「A girl with …」这种没谓语的半句，只把开头补成「She is a girl with …」并去掉其中的名字，其余用词不改；只有字段没有 nl= 时，把每个字段改写进 She / He 开头的完整英文外貌句子，颜色、长度、发型、瞳色一个都不能漏或改。nl 里不写任何角色名，fandom 字段只作档案记录，nl 里也不写作品名。\n   - 同一角色的外貌在一张图里只完整介绍一遍：之后用简短的区分性称谓（the girl with silver hair、the tall man）承接，禁止重复整段外貌。'
     : '- 画面中的角色只要已在【角色固定外貌库】，或在本次 changes 中建了档，tag 与 nl 就必须照抄库中/刚建档的字段值，用词一字不改，不得自行改写或增删其固定外貌。fandom 字段只作档案记录，ComfyUI 画图时不照抄它，同人身份 tag 按下发的 ComfyUI 规范现场判定并按规范转义括号。\n   - 同一角色的固定外貌在一张图里只写一遍：同一图内再次提到他时用简短指代（the boy、the silver-haired girl）承接，禁止把整串外貌重复第二遍——重复会让模型以为画面里有多个同样的人，把一个人画成互不相连的几块。';
   // 建档 nl 只在协议含 nl 时要求(runner 的验收同一口径,见 autoTagProfile)
   const newCharacterNlRule = nlOnly
-    ? '\n   - 纯自然语言模式的建档要求：每条 field:"new" 都必须同时附带非空的 nl——一句简洁的英文自然语言外貌描述，只写固定外貌（性别与年龄感、发色发型长度、瞳色、体型、标志特征），如 "nl":"A slender girl with long straight black hair and large blue eyes."；不写服装、姿势、地点等临时状态。之后每张图的 nl 都会照抄这一句，所以要写得准确、完整、可复用。'
+    ? '\n   - 纯自然语言模式的建档要求：每条 field:"new" 都必须同时附带非空的 nl——一句以 She / He 开头、有谓语的完整英文外貌句，只写固定外貌（年龄感、发色发型长度、瞳色、体型、标志特征），如 "nl":"She is a slender girl with long straight black hair and large blue eyes."；不写角色名、作品名，不写服装、姿势、地点等临时状态。之后每张图的 nl 都会整句照抄这一句，所以要写得准确、完整、可复用。'
     : !naiCharPromptsOn
     ? ''
     : nlOn
-      ? '\n   - NAI V5 profile requirement: every field:"new" change must include a non-empty nl containing a concise English natural-language description of the character fixed appearance. The name must be the character exact name from the card/lorebook/story — a Chinese name stays Chinese (小雪), never pinyin or translation. Fandom characters must also include their identity tag in fields.fandom, e.g. {"name":"冬海","field":"new","fields":{"sex":"1girl","hair":"long black hair","eyes":"blue eyes","fandom":"kasumi (blue archive)"},"nl":"A girl with long black hair and blue eyes.","position":"P2","reason":"first appearance"}; original characters omit fandom. If an existing library entry lacks fandom but the character is fandom, report a changes item with field:"fandom". Describe only fixed appearance: no current outfit, pose, or location — temporary states never enter the profile.'
+      ? '\n   - NAI V5 profile requirement: every field:"new" change must include a non-empty nl containing a concise English natural-language description of the character fixed appearance. The name must be the character exact name from the card/lorebook/story — a Chinese name stays Chinese (小雪), never pinyin or translation. Fandom characters must also include their identity tag in fields.fandom, e.g. {"name":"冬海","field":"new","fields":{"sex":"1girl","hair":"long black hair","eyes":"blue eyes","fandom":"kasumi (blue archive)"},"nl":"She is a girl with long black hair and blue eyes.","position":"P2","reason":"first appearance"}; original characters omit fandom. If an existing library entry lacks fandom but the character is fandom, report a changes item with field:"fandom". Describe only fixed appearance: no current outfit, pose, or location — temporary states never enter the profile.'
       : '\n   - NAI profile requirement: the name must be the character exact name from the card/lorebook/story — a Chinese name stays Chinese (小雪), never pinyin or translation. Fandom characters must also include their identity tag in fields.fandom, e.g. {"name":"冬海","field":"new","fields":{"sex":"1girl","hair":"long black hair","eyes":"blue eyes","fandom":"kasumi (blue archive)"},"position":"P2","reason":"first appearance"}; original characters omit fandom. If an existing library entry lacks fandom but the character is fandom, report a changes item with field:"fandom".';
   const newCharacterRule = `
    - **建档先于画图**：先通读目标正文，找出每个有名有姓、且【角色固定外貌库】里还没有的正式角色——只要角色卡、世界书、柏宝书或持续剧情为他给出了设定，或他是持续参与剧情的角色，首次出场就必须建档，不论他是否入选本次图片。判断依据是发给你的全部设定内容，由你自己通读判断。一次性无名路人不建。

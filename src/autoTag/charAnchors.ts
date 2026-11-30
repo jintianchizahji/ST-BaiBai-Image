@@ -167,17 +167,26 @@ export async function generateCharTags(
 
 // 规范整段用英文写:输入里有中文外貌描述(柏宝书),中文指令 + 中文素材时
 // 不少模型会顺手用中文作答,实测出现过整句中文外貌。
-const NL_CONVERT_SPEC = `You write character appearance sentences for an AI image model (MOSS-Image) that reads full English sentences. Every future image prompt will copy your sentence verbatim, so it must be accurate, complete and reusable.
+const NL_CONVERT_SPEC = `You write character appearance sentences for an AI image model (MOSS-Image) that reads full English sentences. Every future image prompt will paste your sentence verbatim right after the scene's opening sentence, so it must be a complete, grammatical sentence that reads correctly on its own, and it must be accurate, complete and reusable.
 
-OUTPUT LANGUAGE: ENGLISH ONLY. The input may contain Chinese appearance notes — translate them. Never output Chinese (the only exception: the character's own name may stay as written).
+OUTPUT LANGUAGE: ENGLISH ONLY. The input may contain Chinese appearance notes — translate them. Never output Chinese.
 
 Rules:
-1. One sentence (two at most), 30-60 English words, starting with gender and apparent age, e.g. "A girl", "A young woman", "A young man", "A boy".
+1. One or two complete sentences, 30-60 English words. The first word is the pronoun "She" (female) or "He" (male), and the first sentence states apparent age with a verb, e.g. "She is a petite young woman with long straight black hair reaching her waist, blunt bangs and large amber eyes." / "He is a tall young man with short messy brown hair and gray eyes, and he has a lean, muscular build." Never write a verbless fragment such as "A girl with long hair and blue eyes."
 2. Only permanent appearance: hair color, hairstyle and length, bangs, eye color, build and height, breast size (for women, if recorded), distinctive features (heterochromia, scars, pointed ears, horns, tail, etc.).
 3. Do NOT write clothing, accessories, expression, pose, location or personality. Do not write pale/fair/white skin; only mention skin if clearly tanned or dark.
 4. Every given tag field must appear, with its colors and lengths unchanged (long black hair stays "long black hair"). Also include permanent features from the Chinese notes. Do not invent details. Describe only what IS there: never write absence statements ("no scars or marks are noted", "no distinctive features") or meta wording ("main features", "notable traits", "is described as") or evaluative filler ("creating a distinct and balanced silhouette", "giving her a charming look"); simply leave empty fields out.
-5. If a fandom (source work) is given, write it as "Kasumi from Blue Archive, a girl with ...".
-6. Return ONLY one JSON object: {"<character name>": "A girl with ..."}. Keys must match the input names exactly. No Markdown code block, no explanation.`;
+5. Never write the character's name, the source work's name or any identity tag in the sentence — the fandom field is only context for getting the canonical look right.
+6. Return ONLY one JSON object: {"<character name>": "She is a ..."}. Keys must match the input names exactly. No Markdown code block, no explanation.`;
+
+/**
+ * 【bcy.19】旧格式的自然语言外貌:不是 She/He 开头的完整句子(「A girl with …」「小雪, a girl with …」
+ * 「Kasumi from Blue Archive, a girl with …」)。MOSS 出图时库句要整句照抄,这类半句需要重写。
+ */
+export function isLegacyNl(text: string): boolean {
+  const t = text.trim();
+  return !!t && !/^(she|he)\b/i.test(t);
+}
 
 /** 说明腔/否定句式的外貌(main features、no scars ... noted)——模型读了没用,需要重写。 */
 export function isPoorNl(text: string): boolean {
@@ -250,7 +259,7 @@ export async function generateCharNl(
         content:
           `Characters (fields are danbooru tags; 中文外貌 = Chinese notes to translate):\n${todo.map(describeEntryForNl).join('\n')}\n\n` +
           (retry
-            ? 'Your previous answer was not in English. Rewrite every sentence in ENGLISH ONLY. Return the JSON object only.'
+            ? 'Your previous answer broke the rules (not in English, or not starting with "She"/"He" as a complete sentence). Rewrite every sentence in ENGLISH ONLY, starting with "She is a ..." or "He is a ...", with no names. Return the JSON object only.'
             : 'Write the English appearance sentences now. Return the JSON object only.'),
       },
     ];
@@ -262,12 +271,12 @@ export async function generateCharNl(
 
   const out: Record<string, string> = {};
   let todo = entries;
-  // 最多两轮:第二轮只重问没返回或写成中文的条目;仍是中文就丢弃,不写进库
+  // 最多两轮:第二轮只重问没返回、写成中文或不是 She/He 完整句的条目;仍不合格就丢弃,不写进库
   for (let round = 0; round < 2 && todo.length; round++) {
     const parsed = await ask(todo, round > 0);
     for (const entry of todo) {
       const text = parsed[entry.name];
-      if (text && !isNonEnglishNl(entry.name, text)) out[entry.name] = text;
+      if (text && !isNonEnglishNl(entry.name, text) && !isLegacyNl(text)) out[entry.name] = text;
     }
     todo = todo.filter(entry => !out[entry.name]);
   }
@@ -286,11 +295,11 @@ Sources, in order of authority:
 Output rules:
 - Fields are danbooru-style English tags, comma separated, permanent appearance only:
   fandom (source work, empty for original characters), sex (1girl / 1boy ...), hair (color, length, style, bangs), eyes (color, special features), skin (only if clearly tanned / dark, otherwise empty), body (build, height, breast size), extra (permanent features: horns, tail, pointed ears, scars, mole ...), outfit (the character's default / signature outfit, may be empty).
-- nl is ONE English sentence (two at most, 30-60 words) of permanent appearance, starting with gender and apparent age ("A girl", "A young woman", "A young man"...), consistent with the fields, without clothing, expression, pose, personality, absence statements or evaluative filler. Do not write pale/fair/white skin.
+- nl is one or two complete English sentences (30-60 words) of permanent appearance. The first word is "She" or "He" and the first sentence states apparent age with a verb ("She is a petite young woman with ...", "He is a tall young man with ..."); never a verbless fragment like "A girl with ...". Consistent with the fields, without clothing, expression, pose, personality, absence statements or evaluative filler. Do not write pale/fair/white skin. Never write the character's name or the source work's name in nl.
 - Do not invent details that no source supports. Only change what is wrong or missing.
 - changes: a short list in CHINESE describing what you changed and why (e.g. "发色 浅棕 → 银白：角色卡写的是银白色长发"). Empty list if nothing needed fixing.
 - Return ONLY one JSON object, no Markdown:
-{"fields":{"fandom":"","sex":"","hair":"","eyes":"","skin":"","body":"","extra":"","outfit":""},"nl":"A girl with ...","changes":["..."]}`;
+{"fields":{"fandom":"","sex":"","hair":"","eyes":"","skin":"","body":"","extra":"","outfit":""},"nl":"She is a ...","changes":["..."]}`;
 
 export interface CharFixResult {
   fields: Record<CharTagField, string>;

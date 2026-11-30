@@ -3,7 +3,7 @@ import BbiTextarea from '@/components/BbiTextarea.vue';
 import ConfirmDialog from '@/components/ConfirmDialog.vue';
 import Icon from '@/components/Icon.vue';
 import ModalMask from '@/components/ModalMask.vue';
-import { fixCharAppearance, generateCharNl, generateCharTags, isNonEnglishNl, isPoorNl, type CharFixResult } from '@/autoTag/charAnchors';
+import { fixCharAppearance, generateCharNl, generateCharTags, isLegacyNl, isNonEnglishNl, isPoorNl, type CharFixResult } from '@/autoTag/charAnchors';
 import { fetchCharCard, fetchUserPersona } from '@/autoTag/context';
 import { translatePrompt } from '@/api/translate';
 import { readBookMemory } from '@/autoTag/bookMemory';
@@ -370,10 +370,10 @@ async function translateNl(direction: 'toZh' | 'toEn') {
   }
 }
 
-/** 还没有自然语言外貌,或之前写成了中文(MOSS 需要英文)。 */
+/** 还没有自然语言外貌,或之前写成了中文(MOSS 需要英文)/说明腔/旧的「A girl with …」半句(bcy.19 起要 She/He 开头的完整句)。 */
 function needsNl(entry: CharTagEntry): boolean {
   const nl = entry.nl.trim();
-  return !nl || isNonEnglishNl(entry.name, nl) || isPoorNl(nl);
+  return !nl || isNonEnglishNl(entry.name, nl) || isPoorNl(nl) || isLegacyNl(nl);
 }
 
 /** 本聊天 + 全局里还没有自然语言外貌的条目(同名时本聊天为准,全局同名条目也各自补)。 */
@@ -493,7 +493,7 @@ function sourceLabel(entry: CharTagEntry): string {
       <button
         class="bbi-btn bbi-btn-sm"
         type="button"
-        title="用生成 tag 的 API,为还没有「自然语言外貌」的角色各写一句英文外貌描述(MOSS 纯自然语言模式会照抄它)"
+        title="用生成 tag 的 API,为还没有「自然语言外貌」或还是旧格式(A girl with …)的角色重写一句 She/He 开头的英文外貌描述(MOSS 纯自然语言模式会整句照抄它)"
         :disabled="bulkWritingNl || !missingNlCount"
         @click="writeAllMissingNl"
       >
