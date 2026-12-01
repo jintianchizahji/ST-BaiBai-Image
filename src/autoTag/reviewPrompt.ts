@@ -14,6 +14,7 @@ export const DEFAULT_REVIEW_PROMPT = `【成稿前自查（必须做）】
 1. 服装与身体状态
    - 穿着袜子、丝袜、连裤袜、过膝袜、长筒袜或鞋子时，不能写 barefoot / bare feet；穿袜子没穿鞋要写 no shoes 或 stockinged feet（feet in black stockings）。
    - 写了 completely nude / naked 时，不能再写任何衣物（饰品、发饰除外）；只是部分裸露时，写清楚哪件衣服处于什么状态（敞开、褪到腰间、掀起）。
+   - 角色胸部已经裸露（bare breasts）时，只写外衣敞开/拉下/掀起，**已经被推开或脱下的胸罩（bra）不要写**（禁止写 bra pushed down beneath her bare breasts，模型会把胸罩画在胸上或套在外衣外面）。
    - 同一件衣物只能有一个状态，不能既穿着又脱掉；同一件衣物的颜色、款式全段一致。
    - 光腿（bare legs）不能和裤袜、长筒袜同时出现。
 2. 表情与视线
@@ -22,11 +23,12 @@ export const DEFAULT_REVIEW_PROMPT = `【成稿前自查（必须做）】
 3. 姿势与景别
    - 同一个人只能有一种身体姿态：站、坐、躺、跪只选一个。
    - 撑着身体的手臂不能再去做别的动作。
-   - 景别看不到的部位不要写：upper body / close-up 不写脚、鞋、袜子、腿部动作；cowboy shot 不写脚和鞋。
+   - 景别看不到的部位不要写：upper body / framed from the waist up / close-up 不写脚、鞋、袜子、内裤、裙摆和腿部动作，也**不写 kneeling / sitting cross-legged / standing 等全身姿势词**；cowboy shot / framed from the thighs up 不写脚和鞋。
    - 全段只有一个镜头角度、一个景别。
 4. 人物
    - tag 的人数、nl 里的人数与正文在场人数一致，不多不少。
-   - 每个人的发色、发型、瞳色与角色库一致，前后不能变；两个人的外貌描述不能混到一起。
+   - 每个人的发色、发型、瞳色与角色库一致，前后不能变；两个人的外貌和服装不能混到一起。
+   - 多人画面在 nl 里必须按角色分块（一个人写完外貌、表情、服装、手部动作，再写下一个人），每个角色首句用区分称谓开头，核对性别代词（绝不能出现 He is a young woman / She is a young man）。
 5. 场景与光线
    - 室内 / 室外、白天 / 夜晚、晴 / 雨 全段一致；光源与时间、场所相符（夜晚室内不写阳光直射）。
 6. 正负面

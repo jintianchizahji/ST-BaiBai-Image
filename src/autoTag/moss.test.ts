@@ -66,12 +66,18 @@ describe('MOSS 纯自然语言', () => {
     expect(isLegacyNl('')).toBe(false);
   });
 
-  it('bcy.19 MOSS 规范:库句整句照抄、第一句带取景、nl 不写角色名', () => {
+  it('bcy.19~20 MOSS 规范:库句整句照抄、第一句带取景、nl 不写角色名、多人按人分块与防串味', () => {
     expect(DEFAULT_MOSS_SPEC).toContain('原样整句照抄');
     expect(DEFAULT_MOSS_SPEC).toContain('framed from the waist up');
     expect(DEFAULT_MOSS_SPEC).toContain('nl 里不写任何角色名');
     expect(DEFAULT_MOSS_SPEC).not.toContain('Kasumi from Blue Archive');
     expect(DEFAULT_MOSS_SPEC).not.toContain('改写成 She has');
+    expect(DEFAULT_MOSS_SPEC).toContain('按角色分块');
+    expect(DEFAULT_MOSS_SPEC).toContain('He is a young woman');
+    expect(DEFAULT_MOSS_SPEC).toContain('半身/特写禁止写全身姿势词');
+    expect(DEFAULT_MOSS_SPEC).toContain('半脱/露胸简化规则');
+    expect(DEFAULT_MOSS_SPEC).toContain('3 人及以上同框');
     expect(MOSS_THINKING_NOTE).toContain('取景');
+    expect(MOSS_THINKING_NOTE).toContain('按角色分块');
   });
 });
